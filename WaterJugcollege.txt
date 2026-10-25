@@ -1,0 +1,83 @@
+import java.util.*;
+
+public class WaterJug {
+
+    // A helper class to store the current volume of the jugs and the steps taken to get there
+    static class State {
+        int j1, j2;
+        List<int[]> path;
+
+        State(int j1, int j2, List<int[]> currentPath) {
+            this.j1 = j1;
+            this.j2 = j2;
+            this.path = new ArrayList<>(currentPath);
+            this.path.add(new int[]{j1, j2});
+        }
+    }
+
+    // Helper method to find the Greatest Common Divisor
+    private static int gcd(int a, int b) {
+        if (b == 0) return a;
+        return gcd(b, a % b);
+    }
+
+    public static void solveWaterJug(int jug1Cap, int jug2Cap, int target) {
+        // Base check using linear Diophantine equation rules
+        if (target > Math.max(jug1Cap, jug2Cap) || target % gcd(jug1Cap, jug2Cap) != 0) {
+            System.out.println("No solution is mathematically possible.");
+            return;
+        }
+
+        Queue<State> queue = new LinkedList<>();
+        Set<String> visited = new HashSet<>();
+
+        // Start with both jugs empty
+        queue.add(new State(0, 0, new ArrayList<>()));
+        visited.add("0,0");
+
+        while (!queue.isEmpty()) {
+            State current = queue.poll();
+
+            // If either jug has the target amount, print the path and exit
+            if (current.j1 == target || current.j2 == target) {
+                System.out.println("Solution found in " + (current.path.size() - 1) + " steps:");
+                for (int i = 0; i < current.path.size(); i++) {
+                    int[] p = current.path.get(i);
+                    System.out.println("Step " + i + ": Jug 1 = " + p[0] + " gal, Jug 2 = " + p[1] + " gal");
+                }
+                return;
+            }
+
+            // Generate all 6 possible next states
+            int[][] nextStates = {
+                {jug1Cap, current.j2}, // 1. Fill Jug 1
+                {current.j1, jug2Cap}, // 2. Fill Jug 2
+                {0, current.j2},       // 3. Empty Jug 1
+                {current.j1, 0},       // 4. Empty Jug 2
+                
+                // 5. Pour Jug 1 -> Jug 2
+                {current.j1 - Math.min(current.j1, jug2Cap - current.j2), 
+                 current.j2 + Math.min(current.j1, jug2Cap - current.j2)},
+                 
+                // 6. Pour Jug 2 -> Jug 1
+                {current.j1 + Math.min(current.j2, jug1Cap - current.j1), 
+                 current.j2 - Math.min(current.j2, jug1Cap - current.j1)}
+            };
+
+            for (int[] state : nextStates) {
+                // Use a string representation for the visited set key
+                String stateKey = state[0] + "," + state[1];
+                
+                if (!visited.contains(stateKey)) {
+                    visited.add(stateKey);
+                    queue.add(new State(state[0], state[1], current.path));
+                }
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        // Example Usage
+        solveWaterJug(3, 5, 4);
+    }
+}
